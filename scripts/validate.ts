@@ -2,14 +2,22 @@
  * Validates the assembled workspace.json against the SpaceBundleData schema.
  * Also validates individual JSON files for structural correctness.
  *
- * Usage: npx tsx scripts/validate.ts
+ * Reads both kit layouts: apps/<id>.json (format 1.0) and apps/<id>/** (format 1.1).
+ * See docs/APP-KIT-SPEC.md.
+ *
+ * Usage: npx tsx scripts/validate.ts [kit-directory]
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+import { readAppDirectory, selectAppSources } from './app-directory';
+
+const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
+
+// Manifest format versions that the product import accepts.
+const SUPPORTED_FORMAT_VERSIONS = ['1.0', '1.1'];
 
 // --- Inline schemas matching Taskade's SpaceBundleData ---
 // These mirror the exact Zod schemas from @taskade/common-schemas
@@ -147,16 +155,25 @@ const SpaceBundleDataFlowItemZchema = SpaceBundleDataItemBaseZchema.extend({
   template: FlowTemplateV2Zchema,
 });
 
+const ProjectPreferencesZchema = z
+  .object({
+    defaultView: z.string().optional(),
+    avatar: z.object({ type: z.literal('emoji'), value: z.string() }).optional(),
+  })
+  .optional();
+
+// A project file is a bare root, or { root, preferences?, pinnedAt? } as the product export writes it.
+const ProjectFileZchema = z.union([
+  RootZchema,
+  z.object({ root: RootZchema, preferences: ProjectPreferencesZchema, pinnedAt: z.string().optional() }),
+]);
+
 const SpaceBundleDataProjectItemZchema = SpaceBundleDataItemBaseZchema.extend({
   type: z.literal('space-bundle-project-item'),
   projectId: z.string(),
   root: RootZchema,
-  preferences: z
-    .object({
-      defaultView: z.string().optional(),
-      avatar: z.object({ type: z.literal('emoji'), value: z.string() }).optional(),
-    })
-    .optional(),
+  preferences: ProjectPreferencesZchema,
+  pinnedAt: z.string().optional(),
 });
 
 const SpaceBundleDataTemplateItemZchema = SpaceBundleDataItemBaseZchema.extend({
@@ -180,6 +197,7 @@ const SpaceBundleDataAppItemZchema = SpaceBundleDataItemBaseZchema.extend({
   type: z.literal('space-bundle-app-item'),
   appId: z.string(),
   files: z.record(z.string(), z.any()),
+  branding: z.record(z.string(), z.unknown()).optional(),
 });
 
 const SpaceBundleDataItemZchema = z.discriminatedUnion('type', [
@@ -225,12 +243,23 @@ if (!fs.existsSync(manifestPath)) {
   fail('manifest.json not found');
 } else {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-  if (!manifest.formatVersion) fail('Missing formatVersion');
-  else pass('formatVersion present');
-  if (!manifest.name) fail('Missing name');
-  else pass(`name: "${manifest.name}"`);
-  if (!manifest.version) fail('Missing version');
-  else pass(`version: ${manifest.version}`);
+  if (manifest.formatVersion != null) {
+    // The manifest of this template: formatVersion is the format, version is the kit version.
+    pass('formatVersion present');
+    if (!manifest.name) fail('Missing name');
+    else pass(`name: "${manifest.name}"`);
+    if (!manifest.version) fail('Missing version');
+    else pass(`version: ${manifest.version}`);
+  } else {
+    // A manifest that the product exports: version is the format version.
+    if (!SUPPORTED_FORMAT_VERSIONS.includes(manifest.version)) {
+      fail(`version must be one of ${SUPPORTED_FORMAT_VERSIONS.join(', ')} (got ${JSON.stringify(manifest.version)})`);
+    } else {
+      pass(`format version: ${manifest.version}`);
+    }
+    if (!manifest.name) fail('Missing name');
+    else pass(`name: "${manifest.name}"`);
+  }
 }
 
 // 2. Validate individual agent files
@@ -273,7 +302,7 @@ const projectsDir = path.join(ROOT, 'projects');
 if (fs.existsSync(projectsDir)) {
   for (const file of fs.readdirSync(projectsDir).filter((f) => f.endsWith('.json'))) {
     const data = JSON.parse(fs.readFileSync(path.join(projectsDir, file), 'utf-8'));
-    const result = RootZchema.safeParse(data);
+    const result = ProjectFileZchema.safeParse(data);
     if (result.success) {
       pass(`${file}`);
     } else {
@@ -289,14 +318,28 @@ console.log('\nValidating apps/...');
 const appsDir = path.join(ROOT, 'apps');
 const FileSystemTreeZchema = z.record(z.string(), z.any());
 if (fs.existsSync(appsDir)) {
-  for (const file of fs.readdirSync(appsDir).filter((f) => f.endsWith('.json'))) {
-    const data = JSON.parse(fs.readFileSync(path.join(appsDir, file), 'utf-8'));
-    const result = FileSystemTreeZchema.safeParse(data);
-    if (result.success) {
-      const fileCount = JSON.stringify(data).split('"file"').length - 1;
-      pass(`${file} (${fileCount} files)`);
-    } else {
-      fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+  // selectAppSources applies the rule that the directory wins, as in assemble.ts.
+  const { sources, warnings } = selectAppSources(appsDir);
+  for (const warning of warnings) console.warn(`  WARN: ${warning}`);
+  for (const source of sources) {
+    if (source.layout === 'json') {
+      const file = `${source.name}.json`;
+      const data = JSON.parse(fs.readFileSync(source.path, 'utf-8'));
+      const result = FileSystemTreeZchema.safeParse(data);
+      if (result.success) {
+        const fileCount = JSON.stringify(data).split('"file"').length - 1;
+        pass(`${file} (${fileCount} files)`);
+      } else {
+        fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+      }
+      continue;
+    }
+    // Format 1.1: each app is a directory of source files. assemble.ts reads it with the same function.
+    const app = readAppDirectory(source.path, `apps/${source.name}`);
+    for (const skipped of app.skipped) console.warn(`  WARN: skipped ${skipped}`);
+    for (const error of app.errors) fail(error);
+    if (app.errors.length === 0) {
+      pass(`${source.name}/ (${app.fileCount} files${app.branding != null ? ', branding' : ''})`);
     }
   }
 } else {

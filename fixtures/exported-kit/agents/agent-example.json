@@ -1,0 +1,12 @@
+{
+  "version": "1",
+  "name": "Example Agent",
+  "commands": [
+    {
+      "id": "summarize",
+      "name": "Summarize",
+      "prompt": "Read the selected tasks and write a short summary of the open work, the finished work and the next step.",
+      "mode": "default"
+    }
+  ]
+}

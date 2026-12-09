@@ -1,0 +1,6 @@
+{
+  "version": "2",
+  "flowTitle": "Example Flow",
+  "trigger": { "type": "WEBHOOK", "valid": true, "settings": {} },
+  "actions": []
+}

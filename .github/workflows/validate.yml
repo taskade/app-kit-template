@@ -24,3 +24,12 @@ jobs:
 
       - name: Validate bundle
         run: npm run validate
+
+      # The exported layout (format 1.1): each app is a directory under apps/<id>/
+      - name: Assemble and validate the exported layout fixture
+        run: |
+          npm run assemble -- fixtures/exported-kit
+          npm run validate -- fixtures/exported-kit
+
+      - name: Test both layouts
+        run: npm test
