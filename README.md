@@ -90,13 +90,18 @@ app-kit-template/
 │   └── roadmap.json           # Product roadmap with phases
 ├── apps/
 │   └── hello-world.json       # Sample Taskade Genesis app (React + Tailwind)
+├── docs/
+│   └── APP-KIT-SPEC.md        # The kit format: folders, manifest, app layouts
+├── fixtures/
+│   └── exported-kit/          # A small kit in the layout that Export to GitHub writes
 ├── media/
 │   └── icon.svg               # App icon
 ├── scripts/
 │   ├── assemble.ts            # Combines folders → workspace.json
 │   ├── validate.ts            # Validates against SpaceBundleData schema
 │   ├── import.ts              # Uploads to Taskade via API
-│   └── export.ts              # Downloads a workspace via API
+│   ├── export.ts              # Downloads a workspace via API
+│   └── test.ts                # Tests assemble and validate on fixtures/exported-kit
 └── dist/                      # (generated) assembled bundle
     └── workspace.json
 ```
@@ -111,13 +116,15 @@ GitHub Repo                    Taskade Workspace
 agents/*.json          ──►     AI agents
 automations/*.json     ──►     Automations
 projects/*.json        ──►     Projects
-apps/*.json            ──►     Taskade Genesis app UI
+apps/*.json, apps/*/   ──►     Taskade Genesis app UI
 ```
 
 Each JSON file is the same data shape that the Taskade bundle API uses (`SpaceBundleData` v1). You can:
 - **Export** a workspace from Taskade → get these JSON files
 - **Edit** the JSON files in any editor
 - **Import** back into Taskade → get a working workspace
+
+[docs/APP-KIT-SPEC.md](docs/APP-KIT-SPEC.md) describes the full kit format, with both app layouts: `apps/<id>.json` and the `apps/<id>/` directory that Export to GitHub writes.
 
 Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) shows the same parts, with a **Clone App Kit** button that copies them into your workspace:
 
@@ -134,6 +141,7 @@ Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps
 | `npm run assemble` | Combines all items into `dist/workspace.json` |
 | `npm run build` | Assemble + validate (both steps) |
 | `npm run import` | Upload `workspace.json` to a Taskade workspace |
+| `npm test` | Assembles and validates `fixtures/exported-kit`, a kit with an app as a directory |
 
 ## Creating Your Own App
 

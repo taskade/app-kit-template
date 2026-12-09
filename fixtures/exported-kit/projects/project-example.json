@@ -1,0 +1,14 @@
+{
+  "root": {
+    "type": "root",
+    "children": [
+      {
+        "type": "text",
+        "id": "root",
+        "text": { "ops": [{ "insert": "Example Project\n" }] },
+        "children": []
+      }
+    ]
+  },
+  "preferences": { "defaultView": "list" }
+}
