@@ -12,6 +12,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
 
+import { readAppDirectory } from './app-directory';
+
 const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
 
 // Manifest format versions that the product import accepts.
@@ -326,24 +328,20 @@ if (fs.existsSync(appsDir)) {
       fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
     }
   }
-  // Format 1.1: each app is a directory of source files.
+  // Format 1.1: each app is a directory of source files. assemble.ts reads it with the same function.
   for (const entry of fs.readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-    const fileCount = countFiles(path.join(appsDir, entry.name));
-    if (fileCount === 0) fail(`${entry.name}/: app directory has no files`);
-    else pass(`${entry.name}/ (${fileCount} files)`);
+    if (fs.existsSync(path.join(appsDir, `${entry.name}.json`))) {
+      console.warn(`  WARN: ${entry.name}.json and ${entry.name}/ both exist. The directory is used.`);
+    }
+    const app = readAppDirectory(path.join(appsDir, entry.name), `apps/${entry.name}`);
+    for (const skipped of app.skipped) console.warn(`  WARN: skipped ${skipped}`);
+    for (const error of app.errors) fail(error);
+    if (app.errors.length === 0) {
+      pass(`${entry.name}/ (${app.fileCount} files${app.branding != null ? ', branding' : ''})`);
+    }
   }
 } else {
   pass('No apps/ directory (optional)');
-}
-
-function countFiles(dir: string): number {
-  let count = 0;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.DS_Store') continue;
-    if (entry.isDirectory()) count += countFiles(path.join(dir, entry.name));
-    else if (entry.isFile()) count++;
-  }
-  return count;
 }
 
 // 6. Validate assembled workspace.json if it exists
