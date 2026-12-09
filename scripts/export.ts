@@ -65,7 +65,8 @@ const typeMap: Record<string, { dir: string; idField: string; dataField: string 
 let totalFiles = 0;
 
 for (const [itemId, item] of Object.entries(bundleData.items)) {
-  const mapping = typeMap[item.type];
+  // Own keys only: a type such as __proto__ or constructor must not match Object.prototype.
+  const mapping = Object.hasOwn(typeMap, item.type) ? typeMap[item.type] : undefined;
   if (mapping == null) continue;
 
   const dir = path.join(ROOT, mapping.dir);
@@ -81,7 +82,7 @@ console.log(`\nExported ${totalFiles} items from workspace "${bundleData.name ??
 
 const counts: Record<string, number> = {};
 for (const item of Object.values(bundleData.items) as any[]) {
-  const mapping = typeMap[item.type];
+  const mapping = Object.hasOwn(typeMap, item.type) ? typeMap[item.type] : undefined;
   if (mapping != null) {
     counts[mapping.dir] = (counts[mapping.dir] ?? 0) + 1;
   }
