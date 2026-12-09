@@ -108,7 +108,7 @@ test('dist/manifest.json keeps the manifest, with its version', () => {
 test('validate exits with 0', () => {
   const validated = run('validate.ts', kitDir);
   assert.equal(validated.status, 0, validated.output);
-  assert.ok(validated.output.includes('app-example/ (4 files)'), validated.output);
+  assert.ok(validated.output.includes('app-example/ (3 files, branding)'), validated.output);
 });
 
 test('validate fails on a manifest format version that the import does not accept', () => {
@@ -128,6 +128,114 @@ test('validate fails on an app directory with no files', () => {
   const validated = run('validate.ts', emptyDir);
   assert.equal(validated.status, 1, validated.output);
   assert.ok(validated.output.includes('app-empty'), validated.output);
+});
+
+// A copy of the fixture, changed by `change`, for one test.
+let variantCount = 0;
+function variant(change: (dir: string, app: string) => void): string {
+  const dir = path.join(workDir, `variant-${variantCount++}`);
+  fs.cpSync(FIXTURE, dir, { recursive: true });
+  change(dir, path.join(dir, 'apps', 'app-example'));
+  return dir;
+}
+
+console.log('\nApp directory rules');
+
+test('files that are not app source are skipped, with one warning for each path', () => {
+  const dir = variant((_, app) => {
+    fs.writeFileSync(path.join(app, '.env'), 'SECRET=1\n');
+    fs.writeFileSync(path.join(app, '.env.local'), 'SECRET=2\n');
+    for (const sub of ['dist', '.git', 'node_modules/pkg']) {
+      fs.mkdirSync(path.join(app, sub), { recursive: true });
+      fs.writeFileSync(path.join(app, sub, 'index.js'), 'SECRET=3\n');
+    }
+    fs.writeFileSync(path.join(app, '.DS_Store'), 'x');
+  });
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  const text = fs.readFileSync(path.join(dir, 'dist', 'workspace.json'), 'utf-8');
+  assert.ok(!text.includes('SECRET='), 'a skipped file reached dist/workspace.json');
+  for (const name of ['.env', '.env.local', 'dist', '.git', 'node_modules', '.DS_Store']) {
+    assert.ok(assembledVariant.output.includes(`skipped apps/app-example/${name} `), `no warning for ${name}`);
+  }
+});
+
+test('a media/<id>/ directory gives a warning', () => {
+  const dir = variant((kit) => {
+    fs.mkdirSync(path.join(kit, 'media', 'media-example'), { recursive: true });
+    fs.writeFileSync(path.join(kit, 'media', 'media-example', 'metadata.json'), '{}');
+  });
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  assert.ok(assembledVariant.output.includes('Warning: media/ is skipped'), assembledVariant.output);
+});
+
+for (const [name, contents] of [
+  ['malformed JSON', '{ "pageTitle": '],
+  ['a value that is not an object', '["Example App"]'],
+]) {
+  test(`branding.json with ${name} fails in validate and in assemble`, () => {
+    const dir = variant((_, app) => fs.writeFileSync(path.join(app, '.taskade', 'branding.json'), contents));
+    const validated = run('validate.ts', dir);
+    assert.equal(validated.status, 1, validated.output);
+    assert.ok(validated.output.includes('branding.json'), validated.output);
+    const assembledVariant = run('assemble.ts', dir);
+    assert.equal(assembledVariant.status, 1, assembledVariant.output);
+    assert.ok(assembledVariant.output.includes('branding.json'), assembledVariant.output);
+  });
+}
+
+test('a symbolic link is skipped with a warning, also for .taskade', () => {
+  const target = path.join(workDir, 'link-target');
+  fs.mkdirSync(target, { recursive: true });
+  fs.writeFileSync(path.join(target, 'branding.json'), '{ "pageTitle": "Linked", "description": "Linked" }');
+  const dir = variant((_, app) => {
+    fs.rmSync(path.join(app, '.taskade'), { recursive: true });
+    fs.symlinkSync(target, path.join(app, '.taskade'));
+  });
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  assert.ok(assembledVariant.output.includes('skipped apps/app-example/.taskade (symbolic link)'), assembledVariant.output);
+  const app = readJson(path.join(dir, 'dist', 'workspace.json')).items['app-example'];
+  assert.equal(app.branding, undefined);
+});
+
+test('an app directory with only .taskade/branding.json fails in validate and in assemble', () => {
+  const dir = variant((_, app) => {
+    for (const entry of fs.readdirSync(app)) {
+      if (entry !== '.taskade') fs.rmSync(path.join(app, entry), { recursive: true });
+    }
+  });
+  const validated = run('validate.ts', dir);
+  assert.equal(validated.status, 1, validated.output);
+  assert.ok(validated.output.includes('no source files'), validated.output);
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 1, assembledVariant.output);
+});
+
+test('apps/<id>.json beside apps/<id>/ gives a warning, and the directory is used', () => {
+  const dir = variant((kit) => {
+    fs.writeFileSync(path.join(kit, 'apps', 'app-example.json'), JSON.stringify({ 'old.txt': { file: { contents: 'old' } } }));
+  });
+  const validated = run('validate.ts', dir);
+  assert.ok(validated.output.includes('app-example.json and app-example/ both exist'), validated.output);
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  assert.ok(assembledVariant.output.includes('both exist'), assembledVariant.output);
+  const app = readJson(path.join(dir, 'dist', 'workspace.json')).items['app-example'];
+  assert.equal(app.files['old.txt'], undefined);
+  assert.ok(app.files.src != null);
+});
+
+test('file names are sorted by code unit, not by locale', () => {
+  const dir = variant((_, app) => {
+    fs.writeFileSync(path.join(app, 'src', 'B.ts'), 'export const b = 1;\n');
+    fs.writeFileSync(path.join(app, 'src', 'a.ts'), 'export const a = 1;\n');
+  });
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  const src = readJson(path.join(dir, 'dist', 'workspace.json')).items['app-example'].files.src.directory;
+  assert.deepEqual(Object.keys(src), ['App.tsx', 'B.ts', 'a.ts', 'main.tsx']);
 });
 
 fs.rmSync(workDir, { recursive: true, force: true });

@@ -76,6 +76,7 @@ app-kit-template/
 │   ├── validate.ts            # Validates against SpaceBundleData schema
 │   ├── import.ts              # Uploads to Taskade via API
 │   ├── export.ts              # Downloads a workspace via API
+│   ├── app-directory.ts       # Reads an app directory (apps/<id>/) for assemble and validate
 │   └── test.ts                # Tests assemble and validate on fixtures/exported-kit
 └── dist/                      # (generated) assembled bundle
     └── workspace.json
