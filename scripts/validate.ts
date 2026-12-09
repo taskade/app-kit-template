@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
 
-import { readAppDirectory } from './app-directory';
+import { readAppDirectory, selectAppSources } from './app-directory';
 
 const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
 
@@ -318,26 +318,28 @@ console.log('\nValidating apps/...');
 const appsDir = path.join(ROOT, 'apps');
 const FileSystemTreeZchema = z.record(z.string(), z.any());
 if (fs.existsSync(appsDir)) {
-  for (const file of fs.readdirSync(appsDir).filter((f) => f.endsWith('.json'))) {
-    const data = JSON.parse(fs.readFileSync(path.join(appsDir, file), 'utf-8'));
-    const result = FileSystemTreeZchema.safeParse(data);
-    if (result.success) {
-      const fileCount = JSON.stringify(data).split('"file"').length - 1;
-      pass(`${file} (${fileCount} files)`);
-    } else {
-      fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+  // selectAppSources applies the rule that the directory wins, as in assemble.ts.
+  const { sources, warnings } = selectAppSources(appsDir);
+  for (const warning of warnings) console.warn(`  WARN: ${warning}`);
+  for (const source of sources) {
+    if (source.layout === 'json') {
+      const file = `${source.name}.json`;
+      const data = JSON.parse(fs.readFileSync(source.path, 'utf-8'));
+      const result = FileSystemTreeZchema.safeParse(data);
+      if (result.success) {
+        const fileCount = JSON.stringify(data).split('"file"').length - 1;
+        pass(`${file} (${fileCount} files)`);
+      } else {
+        fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+      }
+      continue;
     }
-  }
-  // Format 1.1: each app is a directory of source files. assemble.ts reads it with the same function.
-  for (const entry of fs.readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-    if (fs.existsSync(path.join(appsDir, `${entry.name}.json`))) {
-      console.warn(`  WARN: ${entry.name}.json and ${entry.name}/ both exist. The directory is used.`);
-    }
-    const app = readAppDirectory(path.join(appsDir, entry.name), `apps/${entry.name}`);
+    // Format 1.1: each app is a directory of source files. assemble.ts reads it with the same function.
+    const app = readAppDirectory(source.path, `apps/${source.name}`);
     for (const skipped of app.skipped) console.warn(`  WARN: skipped ${skipped}`);
     for (const error of app.errors) fail(error);
     if (app.errors.length === 0) {
-      pass(`${entry.name}/ (${app.fileCount} files${app.branding != null ? ', branding' : ''})`);
+      pass(`${source.name}/ (${app.fileCount} files${app.branding != null ? ', branding' : ''})`);
     }
   }
 } else {

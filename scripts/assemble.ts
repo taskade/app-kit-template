@@ -17,7 +17,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { readAppDirectory } from './app-directory';
+import { readAppDirectory, selectAppSources } from './app-directory';
 
 const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
 const OUT = path.join(ROOT, 'dist');
@@ -48,28 +48,30 @@ function readJsonFiles(dir: string): Array<{ name: string; data: unknown }> {
   return results;
 }
 
-// Apps in both layouts. When apps/<id>.json and apps/<id>/ both exist, the directory wins, as in the product import.
+// Apps in both layouts. selectAppSources applies the rule that the directory wins.
 function readApps(): Array<{ name: string; files: unknown; branding?: unknown }> {
-  const appsDir = path.join(ROOT, 'apps');
-  const apps = new Map<string, { name: string; files: unknown; branding?: unknown }>();
-  for (const { name, data } of readJsonFiles('apps')) {
-    apps.set(name, { name, files: data });
-  }
-  if (!fs.existsSync(appsDir)) return [...apps.values()];
+  const { sources, warnings } = selectAppSources(path.join(ROOT, 'apps'));
+  for (const warning of warnings) console.warn(`Warning: ${warning}`);
+  const apps: Array<{ name: string; files: unknown; branding?: unknown }> = [];
   let failed = false;
-  for (const entry of fs.readdirSync(appsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    if (apps.has(entry.name)) {
-      console.warn(`Warning: apps/${entry.name}.json and apps/${entry.name}/ both exist. The directory is used.`);
+  for (const source of sources) {
+    if (source.layout === 'json') {
+      try {
+        apps.push({ name: source.name, files: JSON.parse(fs.readFileSync(source.path, 'utf-8')) });
+      } catch (err) {
+        console.error(`Error: Failed to parse apps/${source.name}.json: ${(err as Error).message}`);
+        process.exit(1);
+      }
+      continue;
     }
-    const app = readAppDirectory(path.join(appsDir, entry.name), `apps/${entry.name}`);
+    const app = readAppDirectory(source.path, `apps/${source.name}`);
     for (const skipped of app.skipped) console.warn(`Warning: skipped ${skipped}`);
     for (const error of app.errors) console.error(`Error: ${error}`);
     if (app.errors.length > 0) failed = true;
-    apps.set(entry.name, { name: entry.name, files: app.files, ...(app.branding != null ? { branding: app.branding } : {}) });
+    apps.push({ name: source.name, files: app.files, ...(app.branding != null ? { branding: app.branding } : {}) });
   }
   if (failed) process.exit(1);
-  return [...apps.values()];
+  return apps;
 }
 
 // A project file is a bare root, or { root, preferences?, pinnedAt? } as the product export writes it.
@@ -112,7 +114,8 @@ if (fs.existsSync(mediaDir) && fs.readdirSync(mediaDir, { withFileTypes: true })
 }
 
 // Assemble items
-const items: Record<string, unknown> = {};
+// No prototype: an item id such as __proto__ (a file name in an exported kit) must stay a normal key.
+const items: Record<string, unknown> = Object.create(null);
 let rankIndex = 0;
 
 // Agents

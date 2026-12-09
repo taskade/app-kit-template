@@ -213,18 +213,43 @@ test('an app directory with only .taskade/branding.json fails in validate and in
   assert.equal(assembledVariant.status, 1, assembledVariant.output);
 });
 
-test('apps/<id>.json beside apps/<id>/ gives a warning, and the directory is used', () => {
-  const dir = variant((kit) => {
-    fs.writeFileSync(path.join(kit, 'apps', 'app-example.json'), JSON.stringify({ 'old.txt': { file: { contents: 'old' } } }));
-  });
+test('a malformed apps/<id>.json beside apps/<id>/ is not read: both scripts warn and use the directory', () => {
+  const dir = variant((kit) => fs.writeFileSync(path.join(kit, 'apps', 'app-example.json'), '{ "old.txt": '));
+  const warning = 'apps/app-example.json and apps/app-example/ both exist. The directory is used';
   const validated = run('validate.ts', dir);
-  assert.ok(validated.output.includes('app-example.json and app-example/ both exist'), validated.output);
+  assert.equal(validated.status, 0, validated.output);
+  assert.ok(validated.output.includes(warning), validated.output);
+  assert.ok(validated.output.includes('app-example/ (3 files, branding)'), validated.output);
   const assembledVariant = run('assemble.ts', dir);
   assert.equal(assembledVariant.status, 0, assembledVariant.output);
-  assert.ok(assembledVariant.output.includes('both exist'), assembledVariant.output);
+  assert.ok(assembledVariant.output.includes(warning), assembledVariant.output);
   const app = readJson(path.join(dir, 'dist', 'workspace.json')).items['app-example'];
-  assert.equal(app.files['old.txt'], undefined);
   assert.ok(app.files.src != null);
+});
+
+test('files, directories and item ids named __proto__ or constructor stay in the assembled JSON', () => {
+  const dir = variant((kit, app) => {
+    for (const name of ['__proto__', 'constructor']) {
+      fs.writeFileSync(path.join(app, 'src', `${name}`), `file ${name}\n`);
+      fs.mkdirSync(path.join(app, 'lib', name), { recursive: true });
+      fs.writeFileSync(path.join(app, 'lib', name, 'index.ts'), `dir ${name}\n`);
+      fs.copyFileSync(path.join(kit, 'agents', 'agent-example.json'), path.join(kit, 'agents', `${name}.json`));
+    }
+  });
+  const assembledVariant = run('assemble.ts', dir);
+  assert.equal(assembledVariant.status, 0, assembledVariant.output);
+  const bundle = readJson(path.join(dir, 'dist', 'workspace.json'));
+  const files = bundle.items['app-example'].files;
+  for (const name of ['__proto__', 'constructor']) {
+    assert.ok(Object.hasOwn(files.src.directory, name), `src/${name} is missing`);
+    assert.equal(files.src.directory[name].file.contents, `file ${name}\n`);
+    assert.ok(Object.hasOwn(files.lib.directory, name), `lib/${name}/ is missing`);
+    assert.equal(files.lib.directory[name].directory['index.ts'].file.contents, `dir ${name}\n`);
+    assert.ok(Object.hasOwn(bundle.items, name), `item ${name} is missing`);
+    assert.equal(bundle.items[name].agentId, name);
+  }
+  const validated = run('validate.ts', dir);
+  assert.equal(validated.status, 0, validated.output);
 });
 
 test('file names are sorted by code unit, not by locale', () => {

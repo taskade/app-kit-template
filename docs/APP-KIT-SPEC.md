@@ -61,7 +61,7 @@ For format 1.1, `npm run assemble` makes the `FileSystemTree` from the files. `n
 - The scripts skip each file or directory with one of these names: `.git`, `node_modules`, `dist`, `.DS_Store`, `.env`, and each name that starts with `.env.`. They also skip each symbolic link. They print a warning for each skipped path.
 - An app directory must hold at least one source file. `.taskade/branding.json` is not a source file.
 
-If `apps/{id}.json` and `apps/{id}/` both exist, the scripts print a warning, and `assemble` uses the directory.
+If `apps/{id}.json` and `apps/{id}/` both exist, the scripts print a warning and use the directory. They do not read the JSON file.
 
 ## Item ids
 
