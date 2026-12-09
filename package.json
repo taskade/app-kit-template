@@ -1,5 +1,5 @@
 {
-  "name": "taskade-sample-app",
+  "name": "app-kit-template",
   "version": "1.0.0",
   "description": "Taskade Genesis App Kit Template — Build, validate, and import Workspace DNA bundles",
   "private": true,
@@ -9,7 +9,8 @@
     "assemble": "npx tsx scripts/assemble.ts",
     "import": "npx tsx scripts/import.ts",
     "export": "npx tsx scripts/export.ts",
-    "build": "npm run assemble && npm run validate"
+    "build": "npm run assemble && npm run validate",
+    "test": "npx tsx scripts/test.ts"
   },
   "devDependencies": {
     "tsx": "^4.7.0",
@@ -19,7 +20,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/taskade/taskade-sample-app.git"
+    "url": "https://github.com/taskade/app-kit-template.git"
   },
   "keywords": [
     "taskade",

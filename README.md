@@ -1,4 +1,4 @@
-# taskade-sample-app
+# app-kit-template
 
 A template for your own Taskade Genesis App Kit: projects, AI agents, automations and app UI as JSON files that you edit here and import into a Taskade workspace.
 
@@ -7,15 +7,15 @@ A template for your own Taskade Genesis App Kit: projects, AI agents, automation
 </p>
 
 > **This repository is a template for your own App Kit.** Fork or clone it, change the JSON files and import the result into your workspace.
-> Found a problem with the template or its scripts? [Open an issue in this repository](https://github.com/taskade/taskade-sample-app/issues). For a problem with the Taskade product, open an issue at [taskade/taskade](https://github.com/taskade/taskade/issues).
+> Found a problem with the template or its scripts? [Open an issue in this repository](https://github.com/taskade/app-kit-template/issues). For a problem with the Taskade product, open an issue at [taskade/taskade](https://github.com/taskade/taskade/issues).
 
 ## Quick Start
 
 ```bash
 # 1. Fork or clone this repository
-gh repo fork taskade/taskade-sample-app --clone
-# or: git clone https://github.com/taskade/taskade-sample-app.git
-cd taskade-sample-app
+gh repo fork taskade/app-kit-template --clone
+# or: git clone https://github.com/taskade/app-kit-template.git
+cd app-kit-template
 
 # 2. Install dependencies
 npm install
@@ -52,7 +52,7 @@ This repo contains one JSON file per DNA item, in the same format that the Taska
 ## Repo Structure
 
 ```
-taskade-sample-app/
+app-kit-template/
 ├── manifest.json              # App metadata (name, version, author)
 ├── agents/
 │   ├── research-agent.json    # AI research analyst (3 commands)
@@ -65,13 +65,18 @@ taskade-sample-app/
 │   └── roadmap.json           # Product roadmap with phases
 ├── apps/
 │   └── hello-world.json       # Sample Taskade Genesis app (React + Tailwind)
+├── docs/
+│   └── APP-KIT-SPEC.md        # The kit format: folders, manifest, app layouts
+├── fixtures/
+│   └── exported-kit/          # A small kit in the layout that Export to GitHub writes
 ├── media/
 │   └── icon.svg               # App icon
 ├── scripts/
 │   ├── assemble.ts            # Combines folders → workspace.json
 │   ├── validate.ts            # Validates against SpaceBundleData schema
 │   ├── import.ts              # Uploads to Taskade via API
-│   └── export.ts              # Downloads a workspace via API
+│   ├── export.ts              # Downloads a workspace via API
+│   └── test.ts                # Tests assemble and validate on fixtures/exported-kit
 └── dist/                      # (generated) assembled bundle
     └── workspace.json
 ```
@@ -86,13 +91,15 @@ GitHub Repo                    Taskade Workspace
 agents/*.json          ──►     AI agents
 automations/*.json     ──►     Automations
 projects/*.json        ──►     Projects
-apps/*.json            ──►     Taskade Genesis app UI
+apps/*.json, apps/*/   ──►     Taskade Genesis app UI
 ```
 
 Each JSON file is the same data shape that the Taskade bundle API uses (`SpaceBundleData` v1). You can:
 - **Export** a workspace from Taskade → get these JSON files
 - **Edit** the JSON files in any editor
 - **Import** back into Taskade → get a working workspace
+
+[docs/APP-KIT-SPEC.md](docs/APP-KIT-SPEC.md) describes the full kit format, with both app layouts: `apps/<id>.json` and the `apps/<id>/` directory that Export to GitHub writes.
 
 Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps) shows the same parts, with a **Clone App Kit** button that copies them into your workspace:
 
@@ -109,6 +116,7 @@ Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps
 | `npm run assemble` | Combines all items into `dist/workspace.json` |
 | `npm run build` | Assemble + validate (both steps) |
 | `npm run import` | Upload `workspace.json` to a Taskade workspace |
+| `npm test` | Assembles and validates `fixtures/exported-kit`, a kit with an app as a directory |
 
 ## Creating Your Own App
 
