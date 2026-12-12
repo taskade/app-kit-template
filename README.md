@@ -180,7 +180,7 @@ Get your API token at [taskade.com/settings/api](https://www.taskade.com/setting
 - [AI app builder](https://www.taskade.com/ai/apps)
 - [AI agents](https://www.taskade.com/ai/agents)
 - [Taskade App Factory: App Kits you can clone](https://www.taskade.com/apps)
-- [Hosted MCP server](https://www.taskade.com/docs/mcp/hosted-mcp) at `https://www.taskade.com/mcp`, part of every paid plan
+- [Hosted MCP server](https://www.taskade.com/docs/mcp/hosted-mcp) at `https://www.taskade.com/mcp`, on every Taskade plan, Free included
 - [Taskade API Docs](https://www.taskade.com/api/documentation/v1)
 - [Taskade MCP Server on GitHub](https://github.com/taskade/mcp)
 
