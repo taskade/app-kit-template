@@ -1,21 +1,22 @@
-# taskade-sample-app
+# Taskade App Kit Template
 
-A template for your own Taskade Genesis App Kit: projects, AI agents, automations and app UI as JSON files that you edit here and import into a Taskade workspace.
+A GitHub template for your own [Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) App Kit: projects, AI agents, automations and app UI as JSON files that you edit here and import into a Taskade workspace.
 
-<p align="center">
-  <a href="https://www.taskade.com/create"><img src="https://www.taskade.com/static_images/workspace-dna.gif" alt="One Taskade Genesis app and its parts: an event sign-up page with its AI assistant chat, the projects list, a table of registrations, three AI agents and a list of automations" width="640"></a>
-</p>
+## Use this template
 
-> **This repository is a template for your own App Kit.** Fork or clone it, change the JSON files and import the result into your workspace.
-> Found a problem with the template or its scripts? [Open an issue in this repository](https://github.com/taskade/taskade-sample-app/issues). For a problem with the Taskade product, open an issue at [taskade/taskade](https://github.com/taskade/taskade/issues).
+Click the green [**Use this template**](https://github.com/taskade/app-kit-template/generate) button at the top of this page, then **Create a new repository**. Or use the GitHub CLI:
+
+```bash
+gh repo create my-app-kit --template taskade/app-kit-template --private --clone
+cd my-app-kit
+```
+
+Your copy starts with a clean history and is not a fork. Use `--public` for a public repository.
 
 ## Quick Start
 
 ```bash
-# 1. Fork or clone this repository
-gh repo fork taskade/taskade-sample-app --clone
-# or: git clone https://github.com/taskade/taskade-sample-app.git
-cd taskade-sample-app
+# 1. Edit the JSON files in agents/, automations/, projects/ and apps/
 
 # 2. Install dependencies
 npm install
@@ -32,11 +33,34 @@ TASKADE_API_TOKEN=tskdp_... TASKADE_WORKSPACE_ID=... npm run export
 
 Steps 1 to 3 need no Taskade account. Step 4 and the export need a Personal Access Token, see [Environment Variables](#environment-variables).
 
+`npm run import` sends `dist/workspace.json` to the bundle import route of the Taskade REST API. An import always creates new items. It does not overwrite an item that exists.
+
+The plan of the target workspace sets what an import can hold. The public docs list the limits under [Import behavior](https://www.taskade.com/docs/guides/bundles?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template#import-behavior): for example, a Free workspace holds 1 agent, and an import with automations needs a paid plan. The example kit holds 2 agents and 2 automations.
+
+Inside Taskade, an app also moves as one `.tsk` file. **Download .tsk** in the **Publish** menu of the app saves the file (Pro and above). **Import .tsk** in the **More** menu of the workspace header brings the file into a workspace. The scripts of this template use the JSON bundle and do not write a `.tsk` file. See [Export Apps as .tsk Files](https://www.taskade.com/learn/genesis/tsk-export?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template).
+
+> Found a problem with the template or its scripts? [Open an issue in this repository](https://github.com/taskade/app-kit-template/issues). For a problem with the Taskade product, open an issue at [taskade/taskade](https://github.com/taskade/taskade/issues).
+
+## Build it with your coding agent
+
+A coding agent can change the files of this kit and work in your Taskade workspace. This repository has an [`AGENTS.md`](AGENTS.md) file with the rules for the JSON files.
+
+- **One line.** Paste this line into your coding agent. The agent reads the setup file and adds the Taskade MCP server:
+  ```text
+  Set up Taskade for me. Read and follow https://www.taskade.com/SKILL.md
+  ```
+- **Hosted MCP server.** Add `https://www.taskade.com/mcp` to your agent and sign in. The server works on every Taskade plan, Free included, with a daily limit on calls. See the [hosted MCP docs](https://www.taskade.com/docs/mcp/hosted-mcp?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template).
+- **Skills.** `npx skills add taskade/skills` installs the Taskade skills from [taskade/skills](https://github.com/taskade/skills).
+
+<p align="center">
+  <a href="https://www.taskade.com/create?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=app-kit-template"><img src="https://www.taskade.com/static_images/workspace-dna.gif" alt="One Taskade Genesis app and its parts: an event sign-up page with its AI assistant chat, the projects list, a table of registrations, three AI agents and a list of automations" width="640"></a>
+</p>
+
 ## What is Workspace DNA?
 
-[Taskade](https://www.taskade.com) is an AI-native workspace where one prompt builds a running app with its own data, AI agents and automations.
+[Taskade](https://www.taskade.com/?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) is an AI-native workspace where one prompt builds a running app with its own data, AI agents and automations.
 
-[Taskade Genesis](https://www.taskade.com/create) turns one prompt into a running app: projects store the data, AI agents do the thinking, automations run the work across 100+ integrations, and the interface is built for you. This repo is a sample Taskade Genesis App Kit. It stores the **Workspace DNA** of one app as files.
+[Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) turns one prompt into a running app: projects store the data, AI agents do the thinking, automations run the work across 100+ integrations, and the interface is built for you. This repo is a template for a Taskade Genesis App Kit. It stores the [**Workspace DNA**](https://docs.taskade.com/platform/workspace-dna) of one example app as files.
 
 Workspace DNA has three parts: Memory, Intelligence and Execution. The app interface sits on top of them:
 
@@ -52,7 +76,8 @@ This repo contains one JSON file per DNA item, in the same format that the Taska
 ## Repo Structure
 
 ```
-taskade-sample-app/
+app-kit-template/
+├── AGENTS.md                  # Rules for coding agents
 ├── manifest.json              # App metadata (name, version, author)
 ├── agents/
 │   ├── research-agent.json    # AI research analyst (3 commands)
@@ -94,17 +119,17 @@ Each JSON file is the same data shape that the Taskade bundle API uses (`SpaceBu
 - **Edit** the JSON files in any editor
 - **Import** back into Taskade → get a working workspace
 
-Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps) shows the same parts, with a **Clone App Kit** button that copies them into your workspace:
+Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) shows the same parts, with a **Clone App Kit** button that copies them into your workspace:
 
 <p align="center">
-  <a href="https://www.taskade.com/apps"><img src="https://www.taskade.com/static_images/newsletter-gifs/2026-04-14-app-kits-share-publish.gif" alt="An App Kit page in the Taskade App Factory: the Recipe Planner Studio app beside its projects, agents, automations and media, with a Clone App Kit button" width="640"></a>
+  <a href="https://www.taskade.com/apps?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=app-kit-template"><img src="https://www.taskade.com/static_images/newsletter-gifs/2026-04-14-app-kits-share-publish.gif" alt="An App Kit page in the Taskade App Factory: the Recipe Planner Studio app beside its projects, agents, automations and media, with a Clone App Kit button" width="640"></a>
 </p>
 
 ## Scripts
 
 | Command | What it does |
 |---------|-------------|
-| `npm run export` | Pull a workspace into local JSON files (bundle export needs the Pro plan or higher, see [pricing](https://www.taskade.com/pricing)) |
+| `npm run export` | Pull a workspace into local JSON files (bundle export needs the Pro plan or higher, see [pricing](https://www.taskade.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)) |
 | `npm run validate` | Validates all JSON files against Taskade schemas |
 | `npm run assemble` | Combines all items into `dist/workspace.json` |
 | `npm run build` | Assemble + validate (both steps) |
@@ -176,13 +201,16 @@ Get your API token at [taskade.com/settings/api](https://www.taskade.com/setting
 
 ## Related
 
-- [Build an app with Taskade Genesis](https://www.taskade.com/create)
-- [AI app builder](https://www.taskade.com/ai/apps)
-- [AI agents](https://www.taskade.com/ai/agents)
-- [Taskade App Factory: App Kits you can clone](https://www.taskade.com/apps)
-- [Hosted MCP server](https://www.taskade.com/docs/mcp/hosted-mcp) at `https://www.taskade.com/mcp`, on every Taskade plan, Free included
-- [Taskade API Docs](https://www.taskade.com/api/documentation/v1)
-- [Taskade MCP Server on GitHub](https://github.com/taskade/mcp)
+- [Build an app with Taskade Genesis](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)
+- [AI app builder](https://www.taskade.com/ai/apps?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)
+- [AI agents](https://www.taskade.com/ai/agents?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)
+- [Taskade App Factory: App Kits you can clone](https://www.taskade.com/apps?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)
+- [Hosted MCP server](https://www.taskade.com/docs/mcp/hosted-mcp?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) at `https://www.taskade.com/mcp`, on every Taskade plan, Free included
+- [Bundles & App Kits](https://www.taskade.com/docs/guides/bundles?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template): the bundle format, and the import and export routes
+- [GitHub Import & Export](https://docs.taskade.com/taskade-genesis/genesis/github-import-export): export an app from Taskade to a GitHub repo, and import it back
+- [Taskade API Docs](https://www.taskade.com/api/documentation/v1?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)
+
+Related repositories: [taskade/mcp](https://github.com/taskade/mcp) (MCP server and agent plugin) · [taskade/skills](https://github.com/taskade/skills) (agent skills) · [taskade/tasks.md](https://github.com/taskade/tasks.md) (the TASKS.md format) · [taskade/awesome-vibe-coding](https://github.com/taskade/awesome-vibe-coding) (tools and resources) · [taskade/docs](https://github.com/taskade/docs) (source of docs.taskade.com)
 
 ## License
 
@@ -190,4 +218,4 @@ MIT
 
 ---
 
-[Build an app from a prompt](https://www.taskade.com/create) · [Taskade App Factory](https://www.taskade.com/apps) · [Docs](https://www.taskade.com/docs) · [Agent skills](https://github.com/taskade/skills) · [MCP server](https://github.com/taskade/mcp)
+[Build an app from a prompt](https://www.taskade.com/create?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) · [Taskade App Factory](https://www.taskade.com/apps?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) · [Docs](https://www.taskade.com/docs?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template) · [Agent skills](https://github.com/taskade/skills) · [MCP server](https://github.com/taskade/mcp)
