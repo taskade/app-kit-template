@@ -2,6 +2,8 @@
 
 This repository contains a Taskade Genesis App Kit — a collection of AI agents, automations, and projects that form a portable "Workspace DNA" bundle.
 
+This repository is a GitHub template. A person makes a copy with **Use this template**, changes the JSON files, runs `npm run build`, and imports the result into a Taskade workspace with `npm run import`. The steps are in `README.md`.
+
 ## For AI Assistants
 
 When working with this repo:
@@ -28,5 +30,6 @@ When working with this repo:
 - `agents/*.json` — AI agent definitions (AgentTemplate v1)
 - `automations/*.json` — Automation flow definitions (FlowTemplateV2)
 - `projects/*.json` — Project content trees (taskast Root)
+- `apps/*.json` — Taskade Genesis app UI (FileSystemTree)
 - `manifest.json` — App metadata
 - `scripts/` — Build, validate, and import tooling
