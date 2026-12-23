@@ -146,6 +146,23 @@ function variant(change: (dir: string, app: string) => void): string {
   return dir;
 }
 
+for (const [name, data] of [
+  ['text', 'Answer in one paragraph.'],
+  ['a list', []],
+  ['null', null],
+]) {
+  test(`validate fails on an agent team with ${name} as data`, () => {
+    const dir = variant((kit) => {
+      fs.mkdirSync(path.join(kit, 'agent-teams'));
+      const team = { name: 'Example Team', data, agentIds: ['agent-example'] };
+      fs.writeFileSync(path.join(kit, 'agent-teams', 'team-example.json'), JSON.stringify(team));
+    });
+    const validated = run('validate.ts', dir);
+    assert.equal(validated.status, 1, validated.output);
+    assert.match(validated.output, /team-example\.json: data: /);
+  });
+}
+
 console.log('\nApp directory rules');
 
 test('files that are not app source are skipped, with one warning for each path', () => {

@@ -187,7 +187,7 @@ const SpaceBundleDataTemplateItemZchema = SpaceBundleDataItemBaseZchema.extend({
 
 const AgentTeamFileZchema = z.object({
   name: z.string(),
-  data: z.unknown().optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
   agentIds: z.array(z.string()),
 });
 

@@ -182,14 +182,15 @@ function npmRun(dir: string, script: string, workspaceId = ''): Promise<{ status
 const readJson = (...parts: string[]) => JSON.parse(fs.readFileSync(path.join(...parts), 'utf-8'));
 const writeJson = (value: unknown, ...parts: string[]) => fs.writeFileSync(path.join(...parts), JSON.stringify(value));
 
-/** Every file below a folder, as paths relative to it. */
-function listFiles(dir: string): string[] {
+/** Every file below a folder, as paths relative to it. It does not follow a symbolic link. */
+function listFiles(dir: string, below = ''): string[] {
   if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
-    .sort();
+  const files = fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(below, entry.name);
+    if (entry.isDirectory()) return listFiles(path.join(dir, entry.name), file);
+    return entry.isFile() ? [file] : [];
+  });
+  return files.sort();
 }
 
 /** The items of the build, after npm run build. */
