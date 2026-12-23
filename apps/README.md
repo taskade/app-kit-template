@@ -7,7 +7,7 @@ The app UI of the kit. The format is `FileSystemTree`: one JSON file that holds 
 
 `hello-world.json` holds `src/App.tsx`, `src/main.tsx` and `src/index.css`. The app uses React and Tailwind.
 
-`npm run validate` checks each file against the format.
+`npm run validate` reads each file and shows how many source files it holds.
 
 - The format: [Bundles & App Kits](https://www.taskade.com/docs/guides/bundles#the-spacebundledata-schema)
 - Apps in Taskade: [How Taskade Genesis Works](https://docs.taskade.com/taskade-genesis/genesis/how-genesis-works)
