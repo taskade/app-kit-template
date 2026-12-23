@@ -85,6 +85,13 @@ test('item ids are the file names, as in the product import', () => {
   assert.equal(bundle.items['project-example'].projectId, 'project-example');
 });
 
+test('a project comes before the agent that uses it as knowledge, as in the product import', () => {
+  const { items } = readJson(workspacePath);
+  const ids = Object.keys(items);
+  assert.equal(items['agent-example'].template.addToKnowledgeProjectVariables[0].id, 'project-example');
+  assert.ok(ids.indexOf('project-example') < ids.indexOf('agent-example'), ids.join(', '));
+});
+
 test('a project file with { root, preferences } keeps both', () => {
   const project = readJson(workspacePath).items['project-example'];
   assert.equal(project.root.type, 'root');

@@ -1,6 +1,6 @@
 /**
- * Assembles individual JSON files from agents/, automations/, projects/, apps/
- * into a single SpaceBundleData workspace.json file.
+ * Assembles individual JSON files from agents/, automations/, projects/, templates/, apps/ and
+ * agent-teams/ into a single SpaceBundleData workspace.json file.
  *
  * Reads both kit layouts (see docs/APP-KIT-SPEC.md):
  *   - format 1.0: an app is one JSON file, apps/<id>.json (a FileSystemTree)
@@ -18,6 +18,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { readAppDirectory, selectAppSources } from './app-directory';
+import { fieldsOfFile, ITEM_KINDS, type Fields, type ItemKind } from './kit-items';
 
 const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'));
 const OUT = path.join(ROOT, 'dist');
@@ -74,16 +75,6 @@ function readApps(): Array<{ name: string; files: unknown; branding?: unknown }>
   return apps;
 }
 
-// A project file is a bare root, or { root, preferences?, pinnedAt? } as the product export writes it.
-function projectFields(data: any): Record<string, unknown> {
-  if (data?.root == null) return { root: data };
-  return {
-    root: data.root,
-    ...(data.preferences != null ? { preferences: data.preferences } : {}),
-    ...(data.pinnedAt != null ? { pinnedAt: data.pinnedAt } : {}),
-  };
-}
-
 function generateRank(index: number): string {
   return `a${index}`;
 }
@@ -96,71 +87,72 @@ if (!fs.existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-// The manifest of this template has formatVersion, and its item ids get a type prefix (agent-<file>).
-// A manifest that the product exports has no formatVersion: the file names are the item ids, as in
-// the product import, so the references between items stay correct.
-const prefixIds = manifest.formatVersion != null;
-const itemId = (prefix: string, name: string) => (prefixIds ? `${prefix}-${name}` : name);
+// npm run export lists its items here, each with the fields that the file has no place for.
+const exportedItems: Record<string, Fields> = manifest.exportedItems ?? {};
+const exportedIds = Object.keys(exportedItems);
 
-for (const dir of ['templates', 'agent-teams']) {
-  if (fs.existsSync(path.join(ROOT, dir))) {
-    console.warn(`Warning: ${dir}/ is skipped. These scripts do not read it.`);
-  }
+function exportedFields(kind: ItemKind, name: string): Fields | undefined {
+  const fields = Object.hasOwn(exportedItems, name) ? exportedItems[name] : undefined;
+  return fields?.type === kind.type ? fields : undefined;
 }
+
+// Other items use the id of an item for their links, so an exported item keeps its id: the file name.
+// A manifest with no formatVersion comes from "Export to GitHub". Its file names are the ids too, as
+// in the product import. Every other file gets an id with a type prefix (agent-<file name>).
+function itemId(kind: ItemKind, name: string): string {
+  const isId = manifest.formatVersion == null || exportedFields(kind, name) != null;
+  return isId ? name : `${kind.prefix}-${name}`;
+}
+
 // Exported media is media/<mediaId>/ (metadata.json and the file). A flat file such as media/icon.svg is not a media item.
 const mediaDir = path.join(ROOT, 'media');
 if (fs.existsSync(mediaDir) && fs.readdirSync(mediaDir, { withFileTypes: true }).some((e) => e.isDirectory())) {
   console.warn('Warning: media/ is skipped. The JSON import does not accept media. Use the ZIP import for media.');
 }
 
+// Read the item files
+const entries: Array<{ kind: ItemKind; name: string; id: string; fields: Fields }> = [];
+for (const kind of ITEM_KINDS) {
+  const files =
+    kind.dir === 'apps'
+      ? readApps().map(({ name, ...fields }) => ({ name, fields }))
+      : readJsonFiles(kind.dir).map(({ name, data }) => ({ name, fields: fieldsOfFile(kind, data) }));
+  for (const { name, fields } of files) entries.push({ kind, name, id: itemId(kind, name), fields });
+}
+
+// The import creates the items in this order, and an agent that uses a project as knowledge needs
+// the project first. Exported items keep the order of the export. A new project or template goes
+// before them, and any other new item goes after them.
+const exportedPlace = new Map(exportedIds.map((id, index) => [id, index]));
+const isProject = (kind: ItemKind) => kind.dir === 'projects' || kind.dir === 'templates';
+const place = ({ kind, id }: (typeof entries)[number]) =>
+  exportedPlace.get(id) ?? (isProject(kind) ? -1 : exportedIds.length);
+const usesProjects = entries.some(({ fields }) => (fields.template as any)?.addToKnowledgeProjectVariables?.length > 0);
+if (exportedIds.length > 0 || usesProjects) entries.sort((a, b) => place(a) - place(b));
+
 // Assemble items
 // No prototype: an item id such as __proto__ (a file name in an exported kit) must stay a normal key.
 const items: Record<string, unknown> = Object.create(null);
-let rankIndex = 0;
-
-// Agents
-for (const { name, data } of readJsonFiles('agents')) {
-  const id = itemId('agent', name);
+for (const [index, { kind, name, id, fields }] of entries.entries()) {
+  if (Object.hasOwn(items, id)) {
+    console.error(`Error: two files have the item id "${id}". One of them is in ${kind.dir}/. Rename one file.`);
+    process.exit(1);
+  }
   items[id] = {
-    type: 'space-bundle-agent-item',
-    agentId: id,
-    rank: generateRank(rankIndex++),
-    template: data,
+    type: kind.type,
+    [kind.idField]: id,
+    rank: generateRank(index),
+    ...exportedFields(kind, name),
+    ...fields,
   };
 }
 
-// Automations (flows)
-for (const { name, data } of readJsonFiles('automations')) {
-  const id = itemId('flow', name);
-  items[id] = {
-    type: 'space-bundle-flow-item',
-    flowId: id,
-    rank: generateRank(rankIndex++),
-    template: data,
-  };
-}
-
-// Projects
-for (const { name, data } of readJsonFiles('projects')) {
-  const id = itemId('proj', name);
-  items[id] = {
-    type: 'space-bundle-project-item',
-    projectId: id,
-    rank: generateRank(rankIndex++),
-    ...projectFields(data),
-  };
-}
-
-// Apps (Taskade Genesis app file systems)
-for (const { name, files, branding } of readApps()) {
-  const id = itemId('app', name);
-  items[id] = {
-    type: 'space-bundle-app-item',
-    appId: id,
-    rank: generateRank(rankIndex++),
-    files,
-    ...(branding != null ? { branding } : {}),
-  };
+for (const id of exportedIds) {
+  if (Object.hasOwn(items, id)) continue;
+  const dir = ITEM_KINDS.find((kind) => kind.type === exportedItems[id]?.type)?.dir;
+  console.warn(
+    `Warning: ${dir}/${id}.json does not exist, but manifest.json lists it in exportedItems. If you renamed the file, rename it back: other items use this id for their links. If you deleted it, delete its entry too.`,
+  );
 }
 
 const bundle: SpaceBundleData = {
@@ -178,13 +170,8 @@ fs.copyFileSync(manifestPath, path.join(OUT, 'manifest.json'));
 
 console.log(`Assembled ${Object.keys(items).length} items into ${outPath}`);
 
-const counts = {
-  agents: Object.values(items).filter((i: any) => i.type === 'space-bundle-agent-item').length,
-  automations: Object.values(items).filter((i: any) => i.type === 'space-bundle-flow-item').length,
-  projects: Object.values(items).filter((i: any) => i.type === 'space-bundle-project-item').length,
-  apps: Object.values(items).filter((i: any) => i.type === 'space-bundle-app-item').length,
-};
-console.log(`  Agents: ${counts.agents}, Automations: ${counts.automations}, Projects: ${counts.projects}, Apps: ${counts.apps}`);
+const counts = ITEM_KINDS.map(({ label, type }) => `${label}: ${entries.filter((entry) => entry.kind.type === type).length}`);
+console.log(`  ${counts.join(', ')}`);
 console.log(
   `  manifest.json (version ${manifest.version ?? '(none)'}, minPlatformVersion ${manifest.minPlatformVersion ?? '(none)'}) copied to dist/manifest.json`,
 );

@@ -20,7 +20,7 @@ const ROOT = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..'
 const SUPPORTED_FORMAT_VERSIONS = ['1.0', '1.1'];
 
 // --- Inline schemas matching Taskade's SpaceBundleData ---
-// These mirror the exact Zod schemas from @taskade/common-schemas
+// They follow the public format: https://www.taskade.com/docs/guides/bundles#the-spacebundledata-schema
 
 const DeltaSnapshotZchema = z.object({
   ops: z.array(
@@ -81,7 +81,8 @@ const AgentTemplateZchema = z.object({
   language: z.string().optional(),
   llm: z
     .object({
-      type: z.enum(['openai', 'anthropic', 'google']),
+      // Any provider: an exported agent can name one that this script does not know.
+      type: z.string().min(1),
       name: z.string(),
     })
     .optional(),
@@ -180,12 +181,20 @@ const SpaceBundleDataTemplateItemZchema = SpaceBundleDataItemBaseZchema.extend({
   type: z.literal('space-bundle-template-item'),
   projectId: z.string(),
   root: RootZchema,
-  preferences: z
-    .object({
-      defaultView: z.string().optional(),
-      avatar: z.object({ type: z.literal('emoji'), value: z.string() }).optional(),
-    })
-    .optional(),
+  preferences: ProjectPreferencesZchema,
+  pinnedAt: z.string().optional(),
+});
+
+const AgentTeamFileZchema = z.object({
+  name: z.string(),
+  data: z.unknown().optional(),
+  agentIds: z.array(z.string()),
+});
+
+const SpaceBundleDataAgentTeamItemZchema = SpaceBundleDataItemBaseZchema.extend({
+  type: z.literal('space-bundle-agent-team-item'),
+  agentTeamId: z.string(),
+  ...AgentTeamFileZchema.shape,
 });
 
 const SpaceBundleDataMediaItemZchema = SpaceBundleDataItemBaseZchema.extend({
@@ -205,6 +214,7 @@ const SpaceBundleDataItemZchema = z.discriminatedUnion('type', [
   SpaceBundleDataFlowItemZchema,
   SpaceBundleDataProjectItemZchema,
   SpaceBundleDataTemplateItemZchema,
+  SpaceBundleDataAgentTeamItemZchema,
   SpaceBundleDataMediaItemZchema,
   SpaceBundleDataAppItemZchema,
 ]);
@@ -222,6 +232,9 @@ const SpaceBundleDataZchema = z.object({
     })
     .optional(),
 });
+
+// The items that npm run export lists in manifest.json, each with the fields that its file does not hold.
+const ExportedItemsZchema = z.record(z.string(), z.object({ type: z.string(), rank: z.string() }).passthrough());
 
 // --- Validation Logic ---
 
@@ -259,6 +272,14 @@ if (!fs.existsSync(manifestPath)) {
     }
     if (!manifest.name) fail('Missing name');
     else pass(`name: "${manifest.name}"`);
+  }
+  if (manifest.exportedItems != null) {
+    const result = ExportedItemsZchema.safeParse(manifest.exportedItems);
+    if (result.success) {
+      pass(`exportedItems (${Object.keys(result.data).length} items)`);
+    } else {
+      fail(`exportedItems: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+    }
   }
 }
 
@@ -313,7 +334,25 @@ if (fs.existsSync(projectsDir)) {
   pass('No projects/ directory (optional)');
 }
 
-// 5. Validate individual app files (FileSystemTree)
+// 5. Validate the project templates and the agent teams of an exported kit
+for (const [dir, schema] of [
+  ['templates', ProjectFileZchema],
+  ['agent-teams', AgentTeamFileZchema],
+] as const) {
+  const fullPath = path.join(ROOT, dir);
+  if (!fs.existsSync(fullPath)) continue;
+  console.log(`\nValidating ${dir}/...`);
+  for (const file of fs.readdirSync(fullPath).filter((f) => f.endsWith('.json'))) {
+    const result = schema.safeParse(JSON.parse(fs.readFileSync(path.join(fullPath, file), 'utf-8')));
+    if (result.success) {
+      pass(`${file}`);
+    } else {
+      fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+    }
+  }
+}
+
+// 6. Validate individual app files (FileSystemTree)
 console.log('\nValidating apps/...');
 const appsDir = path.join(ROOT, 'apps');
 const FileSystemTreeZchema = z.record(z.string(), z.any());
@@ -346,7 +385,7 @@ if (fs.existsSync(appsDir)) {
   pass('No apps/ directory (optional)');
 }
 
-// 6. Validate assembled workspace.json if it exists
+// 7. Validate assembled workspace.json if it exists
 const workspacePath = path.join(ROOT, 'dist', 'workspace.json');
 if (fs.existsSync(workspacePath)) {
   console.log('\nValidating dist/workspace.json...');

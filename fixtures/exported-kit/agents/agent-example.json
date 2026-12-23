@@ -8,5 +8,18 @@
       "prompt": "Read the selected tasks and write a short summary of the open work, the finished work and the next step.",
       "mode": "default"
     }
+  ],
+  "variables": {
+    "project-example": {
+      "id": "project-example",
+      "rank": "a0",
+      "type": "string"
+    }
+  },
+  "addToKnowledgeProjectVariables": [
+    {
+      "id": "project-example",
+      "type": "agent-template-variable-input-type"
+    }
   ]
 }

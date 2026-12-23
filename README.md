@@ -102,7 +102,9 @@ app-kit-template/
 │   ├── import.ts              # Uploads to Taskade via API
 │   ├── export.ts              # Downloads a workspace via API
 │   ├── app-directory.ts       # Reads an app directory (apps/<id>/) for assemble and validate
-│   └── test.ts                # Tests assemble and validate on fixtures/exported-kit
+│   ├── kit-items.ts           # The item types, each with its folder and its file format
+│   ├── test.ts                # Tests assemble and validate on fixtures/exported-kit
+│   └── test-round-trip.ts     # Tests export, build and import against a mock API
 └── dist/                      # (generated) assembled bundle
     └── workspace.json
 ```
@@ -118,6 +120,8 @@ agents/*.json          ──►     AI agents
 automations/*.json     ──►     Automations
 projects/*.json        ──►     Projects
 apps/*.json, apps/*/   ──►     Taskade Genesis app UI
+templates/*.json       ──►     Project templates
+agent-teams/*.json     ──►     Agent teams
 ```
 
 Each JSON file is the same data shape that the Taskade bundle API uses (`SpaceBundleData` v1). You can:
@@ -137,12 +141,12 @@ Each published App Kit in the [Taskade App Factory](https://www.taskade.com/apps
 
 | Command | What it does |
 |---------|-------------|
-| `npm run export` | Pull a workspace into local JSON files (bundle export needs the Pro plan or higher, see [pricing](https://www.taskade.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)) |
+| `npm run export` | Pull a workspace into the kit folders. The kit files that were there move to `dist/replaced-<time>/` (bundle export needs the Pro plan or higher, see [pricing](https://www.taskade.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template)) |
 | `npm run validate` | Validates all JSON files against Taskade schemas |
 | `npm run assemble` | Combines all items into `dist/workspace.json` |
 | `npm run build` | Assemble + validate (both steps) |
 | `npm run import` | Upload `workspace.json` to a Taskade workspace |
-| `npm test` | Assembles and validates `fixtures/exported-kit`, a kit with an app as a directory |
+| `npm test` | Tests the scripts on `fixtures/exported-kit`, and runs an export, build and import against a mock API |
 
 ## Creating Your Own App
 

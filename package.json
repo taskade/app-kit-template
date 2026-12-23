@@ -10,7 +10,7 @@
     "import": "npx tsx scripts/import.ts",
     "export": "npx tsx scripts/export.ts",
     "build": "npm run assemble && npm run validate",
-    "test": "npx tsx scripts/test.ts"
+    "test": "npx tsx scripts/test.ts && npx tsx scripts/test-round-trip.ts"
   },
   "devDependencies": {
     "tsx": "^4.7.0",

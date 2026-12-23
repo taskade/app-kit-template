@@ -31,5 +31,5 @@ jobs:
           npm run assemble -- fixtures/exported-kit
           npm run validate -- fixtures/exported-kit
 
-      - name: Test both layouts
+      - name: Test the scripts
         run: npm test
