@@ -56,7 +56,7 @@ An agent team file is `{ "name": ..., "data": ..., "agentIds": [...] }`. `agentI
 
 An app is the source of a Taskade Genesis app. It has two layouts:
 
-- **Format 1.0**: `apps/{id}.json` holds the full app as one `FileSystemTree`. A file is `{ "file": { "contents": "..." } }`, and a directory is `{ "directory": { ... } }`. The example in this repository, `apps/hello-world.json`, uses this layout.
+- **Format 1.0**: `apps/{id}.json` holds the full app as one `FileSystemTree`. A file is `{ "file": { "contents": "..." } }`, and a directory is `{ "directory": { ... } }`. `npm run validate` checks each node, and an error names its place in the tree. The example in this repository, `apps/hello-world.json`, uses this layout.
 - **Format 1.1**: `apps/{id}/` is a directory of real source files, for example `apps/{id}/src/App.tsx`. "Export to GitHub" writes this layout. `fixtures/exported-kit/` holds a small example.
 
 For format 1.1, `npm run assemble` makes the `FileSystemTree` from the files. `npm run validate` reads the directory with the same rules:

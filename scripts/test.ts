@@ -146,6 +146,30 @@ function variant(change: (dir: string, app: string) => void): string {
   return dir;
 }
 
+for (const [name, tree, place] of [
+  ['a node that is not an object', { src: 42 }, 'src'],
+  ['a file with no contents, deep in the tree', { src: { directory: { 'App.tsx': { file: {} } } } }, 'src/App.tsx'],
+  ['a list as a directory', { src: { directory: [] } }, 'src'],
+] as const) {
+  test(`validate fails on an app tree with ${name}, and names the place`, () => {
+    const dir = variant((kit) => fs.writeFileSync(path.join(kit, 'apps', 'broken.json'), JSON.stringify(tree)));
+    const validated = run('validate.ts', dir);
+    assert.equal(validated.status, 1, validated.output);
+    assert.ok(validated.output.includes(`FAIL: broken.json: ${place}: `), validated.output);
+  });
+}
+
+test('validate accepts text, base64 and an empty directory in an app tree', () => {
+  const tree = {
+    'a.txt': { file: { contents: '' } },
+    'b.png': { file: { contents: { type: 'base64', base64: 'AA==' } } },
+    empty: { directory: {} },
+  };
+  const dir = variant((kit) => fs.writeFileSync(path.join(kit, 'apps', 'good.json'), JSON.stringify(tree)));
+  const validated = run('validate.ts', dir);
+  assert.equal(validated.status, 0, validated.output);
+});
+
 for (const [name, data, field] of [
   ['a bare root', { type: 'text', children: [] }, 'type'],
   ['a wrapped root', { root: { type: 'root', children: [] }, preferences: {} }, 'root.children'],

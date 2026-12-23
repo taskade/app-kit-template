@@ -355,7 +355,22 @@ for (const [dir, schemaOf] of [
 // 6. Validate individual app files (FileSystemTree)
 console.log('\nValidating apps/...');
 const appsDir = path.join(ROOT, 'apps');
-const FileSystemTreeZchema = z.record(z.string(), z.any());
+
+/** The wrong nodes of a FileSystemTree, each with its place. The import refuses any other node. */
+function treeErrors(tree: any, place = ''): string[] {
+  if (tree == null || typeof tree !== 'object' || Array.isArray(tree)) {
+    return [`${place === '' ? '' : `${place}: `}must be an object with files and directories`];
+  }
+  return Object.entries<any>(tree).flatMap(([name, node]) => {
+    const here = place === '' ? name : `${place}/${name}`;
+    const contents = node?.file?.contents;
+    if (typeof contents === 'string') return [];
+    if (contents?.type === 'base64' && typeof contents.base64 === 'string') return [];
+    if (node?.directory != null) return treeErrors(node.directory, here);
+    return [`${here}: must be { "file": { "contents": "..." } } or { "directory": { ... } }`];
+  });
+}
+
 if (fs.existsSync(appsDir)) {
   // selectAppSources applies the rule that the directory wins, as in assemble.ts.
   const { sources, warnings } = selectAppSources(appsDir);
@@ -364,12 +379,12 @@ if (fs.existsSync(appsDir)) {
     if (source.layout === 'json') {
       const file = `${source.name}.json`;
       const data = JSON.parse(fs.readFileSync(source.path, 'utf-8'));
-      const result = FileSystemTreeZchema.safeParse(data);
-      if (result.success) {
+      const problems = treeErrors(data);
+      if (problems.length === 0) {
         const fileCount = JSON.stringify(data).split('"file"').length - 1;
         pass(`${file} (${fileCount} files)`);
       } else {
-        fail(`${file}: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+        fail(`${file}: ${problems.join(', ')}`);
       }
       continue;
     }
