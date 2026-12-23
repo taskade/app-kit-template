@@ -6,9 +6,6 @@
   "type": "module",
   "homepage": "https://github.com/taskade/app-kit-template#readme",
   "bugs": "https://github.com/taskade/app-kit-template/issues",
-  "engines": {
-    "node": ">=20.11"
-  },
   "scripts": {
     "validate": "npx tsx scripts/validate.ts",
     "assemble": "npx tsx scripts/assemble.ts",
