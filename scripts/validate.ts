@@ -17,8 +17,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const DeltaSnapshotZchema = z.object({
   ops: z.array(
     z.union([
-      z.object({ insert: z.union([z.string(), z.record(z.unknown())]), attributes: z.record(z.unknown()).optional() }),
-      z.object({ retain: z.number(), attributes: z.record(z.unknown()).optional() }),
+      z.object({ insert: z.union([z.string(), z.record(z.string(), z.unknown())]), attributes: z.record(z.string(), z.unknown()).optional() }),
+      z.object({ retain: z.number(), attributes: z.record(z.string(), z.unknown()).optional() }),
       z.object({ delete: z.number() }),
     ]),
   ),
@@ -39,7 +39,7 @@ const BaseNodeZchema = z.object({
   format: FormatZchema,
   collapsed: z.boolean().optional(),
   completed: z.boolean().optional(),
-  attributes: z.record(z.unknown()).optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
 });
 
 type Node = z.infer<typeof BaseNodeZchema> & { children: Node[] };

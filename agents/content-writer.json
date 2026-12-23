@@ -5,10 +5,6 @@
   "persona": "content-creator",
   "tone": "friendly",
   "language": "en-US",
-  "llm": {
-    "type": "anthropic",
-    "name": "anthropic/claude-sonnet-4.6"
-  },
   "introduction": "Hi! I'm your content writer. I can help you create blog posts, social media content, newsletters, and more. What would you like to write today?",
   "avatar": {
     "type": "emoji",

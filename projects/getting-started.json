@@ -52,7 +52,7 @@
               "id": "task-fork",
               "text": {
                 "ops": [
-                  { "insert": "Fork the taskade-sample-app repo" },
+                  { "insert": "Make your copy with Use this template" },
                   { "insert": "\n", "attributes": { "paragraph": true } }
                 ]
               },
@@ -113,7 +113,7 @@
               "id": "resource-docs",
               "text": {
                 "ops": [
-                  { "insert": "Taskade API Docs: https://taskade.com/api/documentation/v1" },
+                  { "insert": "Taskade API Docs: https://www.taskade.com/api/documentation/v1" },
                   { "insert": "\n", "attributes": { "paragraph": true } }
                 ]
               },
