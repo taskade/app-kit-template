@@ -5,10 +5,6 @@
   "persona": "academic-researcher",
   "tone": "serious",
   "language": "en-US",
-  "llm": {
-    "type": "anthropic",
-    "name": "anthropic/claude-sonnet-4.6"
-  },
   "introduction": "Hello! I'm your research analyst. I can investigate topics, analyze data, and synthesize findings into clear reports. What would you like me to research?",
   "avatar": {
     "type": "emoji",
