@@ -289,6 +289,23 @@ await test('a second export replaces the kit, and moves only the files that it c
   assert.deepEqual(builtItems(kit), { ...expected, AGwriter: served.AGwriter });
 });
 
+await test('an export moves an app directory, because a directory wins over the new JSON file', async () => {
+  const dir = copyOfTemplate('app-directory');
+  for (const app of ['default', 'old-app']) {
+    fs.mkdirSync(path.join(dir, 'apps', app, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'apps', app, 'src', 'App.tsx'), 'export default () => "old";\n');
+  }
+  served = EXPORTED;
+  const result = await npmRun(dir, 'export', 'source-example');
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(listFiles(path.join(dir, 'apps')), ['default.json']);
+  const moved = listFiles(path.join(dir, 'dist')).filter((file) => file.endsWith(path.join('src', 'App.tsx')));
+  assert.equal(moved.length, 2, moved.join(', '));
+  const rebuilt = await npmRun(dir, 'build');
+  assert.equal(rebuilt.status, 0, rebuilt.output);
+  assert.deepEqual(builtItems(dir), EXPECTED);
+});
+
 await test('an export with an item id that is not a file name changes nothing', async () => {
   const dir = copyOfTemplate('unsafe');
   const before = listFiles(dir);

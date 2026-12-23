@@ -104,7 +104,9 @@ for (const { dir } of ITEM_KINDS) {
   const folder = path.join(ROOT, dir);
   if (!fs.existsSync(folder)) continue;
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-    if (entry.isDirectory() ? dir !== 'apps' : !entry.name.endsWith('.json')) continue;
+    // An item is a JSON file. In apps/, a directory is an item too.
+    const isItem = entry.isDirectory() ? dir === 'apps' : entry.name.endsWith('.json');
+    if (!isItem) continue;
     const source = path.join(folder, entry.name);
     if (entry.isFile() && files.get(`${dir}/${entry.name}`) === fs.readFileSync(source, 'utf-8')) continue;
     replacedDir ??= fs.mkdtempSync(path.join(OUT, `replaced-${time}-`));
