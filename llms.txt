@@ -1,0 +1,35 @@
+# Taskade App Kit Template
+
+> A GitHub template for a Taskade Genesis App Kit: projects, AI agents, automations and app UI as JSON files. You edit the files in your own repository, validate them, and import them into a Taskade workspace.
+
+Taskade is a workspace for projects, AI agents and automations. Taskade Genesis builds a running app from one prompt. An App Kit is a Taskade Genesis app that a person can copy, with its projects, AI agents and automations.
+
+- Make a copy: `gh repo create my-app-kit --template taskade/app-kit-template --private --clone`
+- Assemble `dist/workspace.json` and validate every file: `npm install`, then `npm run build`. This needs Node.js 20.11 or later, and no Taskade account.
+- Import the kit: `TASKADE_API_TOKEN=tskdp_... TASKADE_WORKSPACE_ID=... npm run import`. An import always creates new items. It does not overwrite an item.
+- Write a workspace into the kit folders: `npm run export`. This needs the Pro plan or higher.
+
+Plan limits for an import: a Free workspace holds 1 agent and 3 apps, and it cannot import automations. The example kit holds 2 agents and 2 automations, so its import needs a paid plan.
+
+## Files
+
+- [README](https://github.com/taskade/app-kit-template/blob/main/README.md): the quick start, what is in the kit, how to add an item, and the FAQ
+- [AGENTS.md](https://github.com/taskade/app-kit-template/blob/main/AGENTS.md): the commands and the rules for a coding agent that edits the JSON files
+- [agents/](https://github.com/taskade/app-kit-template/tree/main/agents), [automations/](https://github.com/taskade/app-kit-template/tree/main/automations), [projects/](https://github.com/taskade/app-kit-template/tree/main/projects) and [apps/](https://github.com/taskade/app-kit-template/tree/main/apps): the example items, one JSON file for each
+
+## Docs
+
+- [Bundles & App Kits](https://www.taskade.com/docs/guides/bundles.md): the bundle format, the import and export routes, and the limits of each plan
+- [Bundle import](https://www.taskade.com/docs/rest/bundle-import.md): the REST API route that `npm run import` uses
+- [GitHub Import & Export](https://docs.taskade.com/taskade-genesis/genesis/github-import-export.md): export an app from Taskade to a GitHub repository, and import it back
+- [Export Apps as .tsk Files](https://www.taskade.com/learn/genesis/tsk-export.md): the same app as one archive, with its media
+- [Workspace DNA](https://docs.taskade.com/platform/workspace-dna.md): how projects, AI agents and automations make one app
+
+## Related
+
+- [SKILL.md](https://www.taskade.com/SKILL.md): the steps for an agent that connects itself to Taskade
+- [Hosted MCP server](https://www.taskade.com/docs/mcp/hosted-mcp): the guide for `https://www.taskade.com/mcp`, which works on every Taskade plan, Free included
+- [taskade/skills](https://github.com/taskade/skills): the Taskade skills for AI agents
+- [taskade/cli](https://github.com/taskade/cli): `npx @taskade/cli plug` lists the AI clients on a computer and the command to connect each one
+- [taskade/mcp](https://github.com/taskade/mcp): the Taskade MCP server package and plugin
+- [taskade.com/llms.txt](https://www.taskade.com/llms.txt): the index of the Taskade website

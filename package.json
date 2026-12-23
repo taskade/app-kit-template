@@ -1,7 +1,7 @@
 {
   "name": "taskade-sample-app",
   "version": "1.0.0",
-  "description": "Taskade Genesis App Kit Template — Build, validate, and import Workspace DNA bundles",
+  "description": "GitHub template for a Taskade Genesis App Kit: build, validate and import projects, AI agents, automations and app UI as JSON files",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,11 +21,20 @@
     "type": "git",
     "url": "https://github.com/taskade/taskade-sample-app.git"
   },
+  "homepage": "https://github.com/taskade/app-kit-template#readme",
+  "bugs": "https://github.com/taskade/app-kit-template/issues",
+  "engines": {
+    "node": ">=20.11"
+  },
   "keywords": [
     "taskade",
-    "genesis",
+    "taskade-genesis",
+    "app-kit",
+    "github-template",
+    "starter-kit",
     "workspace-dna",
-    "ai-agent",
-    "automation"
+    "ai-agents",
+    "automation",
+    "no-code"
   ]
 }
