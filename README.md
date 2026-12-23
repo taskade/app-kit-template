@@ -45,7 +45,7 @@ The example kit is one small app with its data, its AI agents and its automation
 
 `npm run import` prints the answer of the Taskade API, with the number of projects, agents, automations and apps that it created. An import always creates new items. It does not overwrite an item that exists.
 
-The two automations start from a webhook, so they stay off after the import. A webhook trigger needs Pro or above, and the Slack step needs your Slack account.
+The two automations start from a webhook, so they [stay off after the import](https://www.taskade.com/docs/guides/bundles?utm_source=github&utm_medium=readme&utm_campaign=app-kit-template#import-behavior). A webhook trigger needs Pro or above, and the Slack step needs your Slack account.
 
 The example holds 2 agents and 2 automations, so its import needs a paid plan. For a smaller kit, see [Does it work on the Free plan?](#does-it-work-on-the-free-plan)
 
