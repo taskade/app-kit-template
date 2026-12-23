@@ -4,6 +4,11 @@
   "description": "GitHub template for a Taskade Genesis App Kit: build, validate and import projects, AI agents, automations and app UI as JSON files",
   "private": true,
   "type": "module",
+  "homepage": "https://github.com/taskade/app-kit-template#readme",
+  "bugs": "https://github.com/taskade/app-kit-template/issues",
+  "engines": {
+    "node": ">=20.11"
+  },
   "scripts": {
     "validate": "npx tsx scripts/validate.ts",
     "assemble": "npx tsx scripts/assemble.ts",
@@ -20,11 +25,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/taskade/app-kit-template.git"
-  },
-  "homepage": "https://github.com/taskade/app-kit-template#readme",
-  "bugs": "https://github.com/taskade/app-kit-template/issues",
-  "engines": {
-    "node": ">=20.11"
   },
   "keywords": [
     "taskade",
