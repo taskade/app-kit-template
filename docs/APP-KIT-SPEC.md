@@ -81,7 +81,7 @@ Each item in the JSON bundle has an id. Other items use this id for their links.
 
 Do not rename the file of an exported item, because the links to its id break. `assemble` warns about each exported item that has no file. If two files have the same id, `assemble` stops with an error.
 
-The items keep the order of the export. A project comes before an agent that uses it as knowledge, because the import links the agent to that project when it creates the agent.
+The items keep the order of the export, and new items follow them. A project comes before an agent that uses it as knowledge, because the import links the agent to that project when it creates the agent.
 
 ## Export with the script
 

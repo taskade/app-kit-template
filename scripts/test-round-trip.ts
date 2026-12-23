@@ -193,6 +193,19 @@ function listFiles(dir: string, below = ''): string[] {
   return files.sort();
 }
 
+/** Each project that an agent uses as knowledge must stand before the agent. */
+function assertProjectsFirst(built: Items) {
+  const ids = Object.keys(built);
+  let links = 0;
+  for (const [id, item] of Object.entries(built)) {
+    for (const link of item.template?.addToKnowledgeProjectVariables ?? []) {
+      links++;
+      assert.ok(ids.includes(link.id) && ids.indexOf(link.id) < ids.indexOf(id), `${link.id} is not before ${id}: ${ids.join(', ')}`);
+    }
+  }
+  assert.ok(links > 0, 'the kit has no agent with a project as knowledge');
+}
+
 /** The items of the build, after npm run build. */
 const builtItems = (dir: string): Items => readJson(dir, 'dist', 'workspace.json').items;
 
@@ -249,6 +262,9 @@ await test('the earlier kit files move to dist/, and none is lost', () => {
 console.log('\nChanges after an export');
 
 await test('a new file gets an id with a prefix, and the exported items do not change', async () => {
+  const link = { id: 'proj-plan', type: 'agent-template-variable-input-type' };
+  const writer = { ...EXPORTED.AGwriter.template, addToKnowledgeProjectVariables: [link] };
+  writeJson(writer, kit, 'agents', 'AGwriter.json');
   writeJson(EXPORTED.AGwriter.template, kit, 'agents', 'helper.json');
   writeJson(root('Plan'), kit, 'projects', 'plan.json');
   const result = await npmRun(kit, 'build');
@@ -256,11 +272,8 @@ await test('a new file gets an id with a prefix, and the exported items do not c
   const { 'agent-helper': helper, 'proj-plan': plan, ...others } = builtItems(kit);
   assert.equal(helper.agentId, 'agent-helper');
   assert.equal(plan.projectId, 'proj-plan');
-  assert.deepEqual(others, EXPECTED);
-  // The import creates the items in this order, so a new project comes first and a new agent last.
-  const ids = Object.keys(builtItems(kit));
-  assert.equal(ids[0], 'proj-plan');
-  assert.equal(ids[ids.length - 1], 'agent-helper');
+  assert.deepEqual(others, { ...EXPECTED, AGwriter: { ...EXPORTED.AGwriter, template: writer } });
+  assertProjectsFirst(builtItems(kit));
 });
 
 await test('a renamed file gives a warning, because the links to its id break', async () => {
@@ -287,6 +300,18 @@ await test('a second export replaces the kit, and moves only the files that it c
   assert.equal(rebuilt.status, 0, rebuilt.output);
   const { PRnotes: _notes, ...expected } = EXPECTED;
   assert.deepEqual(builtItems(kit), { ...expected, AGwriter: served.AGwriter });
+});
+
+await test('a project moves before an agent that stands first in the export', async () => {
+  const dir = copyOfTemplate('agent-first');
+  served = Object.fromEntries(Object.entries(EXPORTED).reverse());
+  assert.ok(Object.keys(served).indexOf('AGsales') < Object.keys(served).indexOf('PRdeals'));
+  const result = await npmRun(dir, 'export', 'source-example');
+  assert.equal(result.status, 0, result.output);
+  const rebuilt = await npmRun(dir, 'build');
+  assert.equal(rebuilt.status, 0, rebuilt.output);
+  assert.deepEqual(builtItems(dir), EXPECTED);
+  assertProjectsFirst(builtItems(dir));
 });
 
 await test('an export moves an app directory, because a directory wins over the new JSON file', async () => {
@@ -331,8 +356,7 @@ await test('a project comes before an agent that uses it as knowledge', async ()
   );
   const result = await npmRun(dir, 'build');
   assert.equal(result.status, 0, result.output);
-  const ids = Object.keys(builtItems(dir));
-  assert.ok(ids.indexOf(link) < ids.indexOf('agent-research-agent'), ids.join(', '));
+  assertProjectsFirst(builtItems(dir));
 });
 
 await test('two files with the same item id fail in assemble', async () => {

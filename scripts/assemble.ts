@@ -120,15 +120,21 @@ for (const kind of ITEM_KINDS) {
   for (const { name, fields } of files) entries.push({ kind, name, id: itemId(kind, name), fields });
 }
 
-// The import creates the items in this order, and an agent that uses a project as knowledge needs
-// the project first. Exported items keep the order of the export. A new project or template goes
-// before them, and any other new item goes after them.
+// Exported items keep the order of the export, and new items follow them.
 const exportedPlace = new Map(exportedIds.map((id, index) => [id, index]));
-const isProject = (kind: ItemKind) => kind.dir === 'projects' || kind.dir === 'templates';
-const place = ({ kind, id }: (typeof entries)[number]) =>
-  exportedPlace.get(id) ?? (isProject(kind) ? -1 : exportedIds.length);
-const usesProjects = entries.some(({ fields }) => (fields.template as any)?.addToKnowledgeProjectVariables?.length > 0);
-if (exportedIds.length > 0 || usesProjects) entries.sort((a, b) => place(a) - place(b));
+const place = ({ id }: { id: string }) => exportedPlace.get(id) ?? exportedIds.length;
+entries.sort((a, b) => place(a) - place(b));
+
+// The import creates the items in this order, and it links an agent to the projects that the agent
+// uses as knowledge. So each of these projects must stand before the agent.
+for (const agent of [...entries]) {
+  const links = (agent.fields.template as any)?.addToKnowledgeProjectVariables;
+  for (const link of Array.isArray(links) ? links : []) {
+    const from = entries.findIndex(({ id }) => id === link?.id);
+    const to = entries.indexOf(agent);
+    if (from > to) entries.splice(to, 0, ...entries.splice(from, 1));
+  }
+}
 
 // Assemble items
 // No prototype: an item id such as __proto__ (a file name in an exported kit) must stay a normal key.
