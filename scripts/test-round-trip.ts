@@ -212,9 +212,11 @@ const builtItems = (dir: string): Items => readJson(dir, 'dist', 'workspace.json
 console.log('\nExport, build and import');
 
 const kit = copyOfTemplate('kit');
+const isItemFile = (file: string) => file.endsWith('.json');
 const exampleFiles = ['agents', 'automations', 'projects', 'apps'].flatMap((dir) =>
-  listFiles(path.join(kit, dir)).map((file) => path.join(dir, file)),
+  listFiles(path.join(kit, dir)).filter(isItemFile).map((file) => path.join(dir, file)),
 );
+fs.writeFileSync(path.join(kit, 'projects', 'README.md'), '# A note, not an item\n');
 const exported = await npmRun(kit, 'export', 'source-example');
 const exportedFile = path.join(kit, 'dist', 'workspace.json');
 const directlyImportable = fs.existsSync(exportedFile) ? readJson(exportedFile).items : undefined;
@@ -257,6 +259,10 @@ await test('the earlier kit files move to dist/, and none is lost', () => {
     fs.readFileSync(path.join(kit, 'dist', moved), 'utf-8'),
     fs.readFileSync(path.join(ROOT, 'agents', 'research-agent.json'), 'utf-8'),
   );
+});
+
+await test('a file that is not an item stays in its folder', () => {
+  assert.equal(fs.readFileSync(path.join(kit, 'projects', 'README.md'), 'utf-8'), '# A note, not an item\n');
 });
 
 console.log('\nChanges after an export');
@@ -323,7 +329,7 @@ await test('an export moves an app directory, because a directory wins over the 
   served = EXPORTED;
   const result = await npmRun(dir, 'export', 'source-example');
   assert.equal(result.status, 0, result.output);
-  assert.deepEqual(listFiles(path.join(dir, 'apps')), ['default.json']);
+  assert.deepEqual(listFiles(path.join(dir, 'apps')).filter((file) => !file.endsWith('.md')), ['default.json']);
   const moved = listFiles(path.join(dir, 'dist')).filter((file) => file.endsWith(path.join('src', 'App.tsx')));
   assert.equal(moved.length, 2, moved.join(', '));
   const rebuilt = await npmRun(dir, 'build');
