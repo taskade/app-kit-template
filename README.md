@@ -43,7 +43,7 @@ The example kit is one small app with its data, its AI agents and its automation
 | `automations/` | **Execution**: a trigger and the actions that follow | A weekly digest and a Slack notification | 2 new automations, off until you turn them on |
 | `apps/` | **Interface**: the app UI, React components that the app engine runs | A Hello World app (React + Tailwind) | 1 new app |
 
-`npm run import` prints how many items Taskade created. An import always creates new items. It does not overwrite an item that exists.
+`npm run import` prints the answer of the Taskade API, with the number of projects, agents, automations and apps that it created. An import always creates new items. It does not overwrite an item that exists.
 
 The two automations start from a webhook, so they stay off after the import. A webhook trigger needs Pro or above, and the Slack step needs your Slack account.
 

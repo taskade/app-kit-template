@@ -1,5 +1,5 @@
 {
-  "name": "taskade-sample-app",
+  "name": "app-kit-template",
   "version": "1.0.0",
   "description": "GitHub template for a Taskade Genesis App Kit: build, validate and import projects, AI agents, automations and app UI as JSON files",
   "private": true,
@@ -19,7 +19,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/taskade/taskade-sample-app.git"
+    "url": "https://github.com/taskade/app-kit-template.git"
   },
   "homepage": "https://github.com/taskade/app-kit-template#readme",
   "bugs": "https://github.com/taskade/app-kit-template/issues",
