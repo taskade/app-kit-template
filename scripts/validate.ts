@@ -164,10 +164,9 @@ const ProjectPreferencesZchema = z
   .optional();
 
 // A project file is a bare root, or { root, preferences?, pinnedAt? } as the product export writes it.
-const ProjectFileZchema = z.union([
-  RootZchema,
-  z.object({ root: RootZchema, preferences: ProjectPreferencesZchema, pinnedAt: z.string().optional() }),
-]);
+// The shape picks the schema, so an error names the field. A union says only "Invalid input".
+const WrappedRootZchema = z.object({ root: RootZchema, preferences: ProjectPreferencesZchema, pinnedAt: z.string().optional() });
+const projectFileSchema = (data: any) => (data?.root != null ? WrappedRootZchema : RootZchema);
 
 const SpaceBundleDataProjectItemZchema = SpaceBundleDataItemBaseZchema.extend({
   type: z.literal('space-bundle-project-item'),
@@ -323,7 +322,7 @@ const projectsDir = path.join(ROOT, 'projects');
 if (fs.existsSync(projectsDir)) {
   for (const file of fs.readdirSync(projectsDir).filter((f) => f.endsWith('.json'))) {
     const data = JSON.parse(fs.readFileSync(path.join(projectsDir, file), 'utf-8'));
-    const result = ProjectFileZchema.safeParse(data);
+    const result = projectFileSchema(data).safeParse(data);
     if (result.success) {
       pass(`${file}`);
     } else {
@@ -335,15 +334,16 @@ if (fs.existsSync(projectsDir)) {
 }
 
 // 5. Validate the project templates and the agent teams of an exported kit
-for (const [dir, schema] of [
-  ['templates', ProjectFileZchema],
-  ['agent-teams', AgentTeamFileZchema],
+for (const [dir, schemaOf] of [
+  ['templates', projectFileSchema],
+  ['agent-teams', () => AgentTeamFileZchema],
 ] as const) {
   const fullPath = path.join(ROOT, dir);
   if (!fs.existsSync(fullPath)) continue;
   console.log(`\nValidating ${dir}/...`);
   for (const file of fs.readdirSync(fullPath).filter((f) => f.endsWith('.json'))) {
-    const result = schema.safeParse(JSON.parse(fs.readFileSync(path.join(fullPath, file), 'utf-8')));
+    const data = JSON.parse(fs.readFileSync(path.join(fullPath, file), 'utf-8'));
+    const result = schemaOf(data).safeParse(data);
     if (result.success) {
       pass(`${file}`);
     } else {

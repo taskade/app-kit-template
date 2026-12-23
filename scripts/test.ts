@@ -146,6 +146,18 @@ function variant(change: (dir: string, app: string) => void): string {
   return dir;
 }
 
+for (const [name, data, field] of [
+  ['a bare root', { type: 'text', children: [] }, 'type'],
+  ['a wrapped root', { root: { type: 'root', children: [] }, preferences: {} }, 'root.children'],
+] as const) {
+  test(`an error in a project file with ${name} names the field`, () => {
+    const dir = variant((kit) => fs.writeFileSync(path.join(kit, 'projects', 'project-example.json'), JSON.stringify(data)));
+    const validated = run('validate.ts', dir);
+    assert.equal(validated.status, 1, validated.output);
+    assert.ok(validated.output.includes(`FAIL: project-example.json: ${field}: `), validated.output);
+  });
+}
+
 for (const [name, data] of [
   ['text', 'Answer in one paragraph.'],
   ['a list', []],
