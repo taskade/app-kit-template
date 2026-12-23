@@ -1,0 +1,22 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Taskade App Kit Template",
+  "description": "GitHub template for a Taskade Genesis App Kit: projects, AI agents, automations and app UI as JSON files that a person edits in a repository and imports into a Taskade workspace.",
+  "excludeFolders": [
+    "scripts",
+    "fixtures",
+    "media",
+    "dist",
+    "node_modules"
+  ],
+  "excludeFiles": [
+    "CLAUDE.md"
+  ],
+  "rules": [
+    "Edit the JSON files in agents/, automations/, projects/ and apps/, then run npm run build. It assembles dist/workspace.json and validates every file.",
+    "Do not add schema fields. Follow the shapes of the example files: AgentTemplate, FlowTemplateV2, the taskast Root and FileSystemTree.",
+    "The scripts need Node.js 20.11 or later. npm install and npm run build need no Taskade account.",
+    "npm run import always creates new items and does not overwrite an item. It reads TASKADE_API_TOKEN and TASKADE_WORKSPACE_ID from the environment.",
+    "npm run export needs the Taskade Pro plan or higher. An import with automations needs a paid plan, and a Free workspace holds 1 agent."
+  ]
+}
