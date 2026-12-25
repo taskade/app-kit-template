@@ -43,6 +43,8 @@ When working with this repo:
    - `text.ops` array ending with `{ "insert": "\n" }`
    - `children` array (can be empty)
 
+6. **Exported files keep their names.** After `npm run export`, the file name of an item is its id, and other items use this id for their links. Do not rename these files. When you delete one, delete its entry in `exportedItems` in `manifest.json` too.
+
 ## Project Structure
 
 - `agents/*.json` — AI agent definitions (AgentTemplate v1)
@@ -50,6 +52,7 @@ When working with this repo:
 - `projects/*.json` — Project content trees (taskast Root)
 - `apps/*.json` — Taskade Genesis app UI (FileSystemTree)
 - `manifest.json` — App metadata
+- `docs/APP-KIT-SPEC.md` — The kit format: each folder, the item ids and what an export writes
 - `scripts/` — Build, validate, and import tooling
 
 ## Work in a Taskade workspace

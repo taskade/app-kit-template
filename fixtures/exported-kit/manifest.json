@@ -1,0 +1,8 @@
+{
+  "version": "1.1",
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "spaceId": "space-example",
+  "spaceMetadata": { "name": "Example Kit", "color": "#008080", "visibility": null },
+  "name": "Example Kit",
+  "description": "A small kit in the layout that Export to GitHub writes. The tests use it."
+}
